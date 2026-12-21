@@ -65,7 +65,7 @@ namespace Spout2VRCEditor
             _settingsGUI = new CustomEditorGUI(_settings, false);
             _settingsGUI.OnInspectorGUI();
         
-            // draw spot receiver controls
+            // draw spout receiver controls
             EditorGUI.indentLevel++;
         
             GUILayout.Label("Spout Receiver controls",  EditorStyles.boldLabel);
