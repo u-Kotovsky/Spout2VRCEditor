@@ -7,11 +7,17 @@ namespace Spout2VRCEditor
 {
     public class Spout2VRCEditorWindow : EditorWindow
     {
+        private static Spout2VRCEditorWindow _instance;
+        
         [MenuItem("Tools/Spout2VRCEditor")]
         public static void OpenWindow()
         {
-            var window = GetWindow<Spout2VRCEditorWindow>();
-            window.Show();
+            if (_instance == null)
+            {
+                _instance = CreateWindow<Spout2VRCEditorWindow>("Spout2VRCEditor");
+            }
+            
+            _instance.Show();
         }
 
         private Spout2VRCEditorSettings _settings;
