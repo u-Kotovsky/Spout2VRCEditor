@@ -27,7 +27,7 @@ namespace Spout2VRCEditor
 
         private CustomEditorGUI _settingsGUI;
     
-        private string Title => nameof(Spout2VRCEditorWindow);
+        private static string Prefix => nameof(Spout2VRCEditorWindow);
     
         bool SetDefaultSettings()
         {
@@ -35,11 +35,11 @@ namespace Spout2VRCEditor
             bool found = _settings == null;
             if (found)
             {
-                Debug.LogError($"{Title} was not found");
+                Debug.LogError($"{Prefix} was not found");
             }
             else
             {
-                Debug.Log($"{Title} was found");
+                Debug.Log($"{Prefix} was found");
             }
 
             return found;
