@@ -414,32 +414,43 @@ namespace UdonSharp.Compiler.Binder
             }
 
             bool hasParams = false;
-            int handledArgsCount = startIdx;
+            int handledArgsCount = 0;
             ArgumentSyntax paramsNamedArg = null;
+
+            bool hasNamedArguments = false;
+            foreach (ArgumentSyntax arg in argumentsList)
+            {
+                if (arg.NameColon != null)
+                {
+                    hasNamedArguments = true;
+                    break;
+                }
+            }
 
             for (int i = startIdx; i < boundArguments.Length; ++i)
             {
                 if (methodSymbol.Parameters[i].IsParams)
                 {
                     hasParams = true;
-                    paramsNamedArg = argumentsList.FirstOrDefault(x => x.NameColon?.Name.Identifier.ValueText == methodSymbol.Parameters[i].Name);
+
+                    if (hasNamedArguments)
+                        paramsNamedArg = argumentsList.FirstOrDefault(x => x.NameColon?.Name.Identifier.ValueText == methodSymbol.Parameters[i].Name);
 
                     break;
                 }
 
-                ArgumentSyntax argument;
+                int argIndex = i - startIdx;
+                ArgumentSyntax argument = null;
 
-                if (i - startIdx >= argumentsList.Count)
-                {
-                    argument = null;
-                }
-                else if (argumentsList[i - startIdx].NameColon != null)
-                {
+                if (hasNamedArguments)
                     argument = argumentsList.FirstOrDefault(x => x.NameColon?.Name.Identifier.ValueText == methodSymbol.Parameters[i].Name);
-                }
-                else
+
+                // A named slot belongs to the parameter its name selects, not the one at its ordinal.
+                if (argument == null &&
+                    argIndex < argumentsList.Count &&
+                    argumentsList[argIndex].NameColon == null)
                 {
-                    argument = argumentsList[i - startIdx];
+                    argument = argumentsList[argIndex];
                 }
 
                 if (argument == null) // Default argument handling

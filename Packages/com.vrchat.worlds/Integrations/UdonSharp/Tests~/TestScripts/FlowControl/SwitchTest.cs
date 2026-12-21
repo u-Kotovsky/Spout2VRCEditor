@@ -39,6 +39,7 @@ namespace UdonSharp.Tests
             tester.TestAssertion("User enum switch 3", TestUserEnumSwitch(MySwitchEnum.C) == "C");
             tester.TestAssertion("User enum switch 4", TestUserEnumSwitch(MySwitchEnum.D) == "C");
             tester.TestAssertion("User enum switch 5", TestUserEnumSwitch(MySwitchEnum.E) == "E");
+            TestUserEnumComparisons();
             
             tester.TestAssertion("Extern enum switch 1", ExternEnumSwitch(CameraClearFlags.Skybox) == "Skybox");
             tester.TestAssertion("Extern enum switch 2", ExternEnumSwitch(CameraClearFlags.Color) == "Color");
@@ -122,6 +123,27 @@ namespace UdonSharp.Tests
 
             return "This should not be hit";
         }
+
+        private MySwitchEnum GetComparisonValue()
+        {
+            return MySwitchEnum.B;
+        }
+
+        private void TestUserEnumComparisons()
+        {
+            MySwitchEnum value = GetComparisonValue();
+            tester.TestAssertion("User enum == equal", value == MySwitchEnum.B);
+            tester.TestAssertion("User enum != equal", !(value != MySwitchEnum.B));
+            tester.TestAssertion("User enum < higher", value < MySwitchEnum.C);
+            tester.TestAssertion("User enum < equal", !(value < MySwitchEnum.B));
+            tester.TestAssertion("User enum <= equal", value <= MySwitchEnum.B);
+            tester.TestAssertion("User enum <= lower", !(value <= MySwitchEnum.A));
+            tester.TestAssertion("User enum > lower", value > MySwitchEnum.A);
+            tester.TestAssertion("User enum > equal", !(value > MySwitchEnum.B));
+            tester.TestAssertion("User enum >= equal", value >= MySwitchEnum.B);
+            tester.TestAssertion("User enum >= higher", !(value >= MySwitchEnum.C));
+        }
+
         
         private string TestUserJumpTableEnumSwitch(MySwitchEnum mySwitchEnum)
         {

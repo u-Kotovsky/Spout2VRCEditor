@@ -12,7 +12,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c333ccfdd0cbdbc4ca30cef2dd6e6b9b, type: 3}
   m_Name: ZoneMembership
   m_EditorClassIdentifier: 
-  serializedUdonProgramAsset: {fileID: 11400000, guid: 3a82d0ebce9110e4faee44d5eff945ee, type: 2}
+  serializedUdonProgramAsset: {fileID: 11400000, guid: f5eba609d3feed743828c1436fcab67b,
+    type: 2}
   udonAssembly: 
   assemblyError: 
   sourceCsScript: {fileID: 11500000, guid: c0cad815cc9751146a3a5a5cebf652e1, type: 3}

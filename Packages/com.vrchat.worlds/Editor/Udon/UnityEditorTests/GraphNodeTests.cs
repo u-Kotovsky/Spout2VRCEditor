@@ -1,4 +1,5 @@
 using System.Linq;
+using System.Threading.Tasks;
 using NUnit.Framework;
 using UnityEngine.Networking;
 using VRC.Udon.Editor;
@@ -9,12 +10,13 @@ namespace Tests
 
     public class GraphNodeTests
     {
-        [Test]
-        public void CheckHelpURLsForSystemNodes()
+        //[TestCase("UnityEngine")] // Disabled because Unity's docs don't cover every member that's public. AI.NavMeshAgent has several holes for example.
+        [TestCase("System")]
+        public async Task CheckHelpUrlsForNodes(string nameSpace)
         {
             var systemRegistry = UdonEditorManager.Instance
                 .GetTopRegistries()
-                .First(r=>r.Key.Equals("System"))
+                .First(r=>r.Key.Equals(nameSpace))
                 .Value;
             
             foreach (var keyValuePair in systemRegistry)
@@ -27,20 +29,26 @@ namespace Tests
                     if (!UdonGraphExtensions.ShouldShowDocumentationLink(definition)) continue;
                     
                     var link = UdonGraphExtensions.GetDocumentationLink(definition);
-                    Assert.IsTrue(CheckUrlResolves(link), $"URL does not resolve for {definition.fullName}: {link}");
+                    UnityWebRequest.Result result = await CheckUrlResolves(link);
+                    Assert.That(result, Is.EqualTo(UnityWebRequest.Result.Success), $"URL does not resolve for {definition.fullName}: {link}");
                 }
             }
-            Assert.Pass("All Systems UdonNodeDefinitions have valid links!");
+
+            Assert.Pass($"All UdonNodeDefinitions under \"{nameSpace}\" have valid links!");
         }
         
-        private bool CheckUrlResolves(string url)
+        private async Task<UnityWebRequest.Result> CheckUrlResolves(string url)
         {
             using (UnityWebRequest request = UnityWebRequest.Head(url))
             {
-                var operation = request.SendWebRequest();
-                while (!operation.isDone) { }
+                request.timeout = 1;
+                request.SendWebRequest();
+                while (!request.isDone)
+                {
+                    await Task.Yield();
+                }
 
-                return request.result == UnityWebRequest.Result.Success;
+                return request.result;
             }
         }
     }

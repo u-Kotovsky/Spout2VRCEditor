@@ -32,6 +32,7 @@ using UnityEditor.SceneManagement;
 
 namespace VRC.Udon
 {
+    [AddComponentMenu("VRChat/Udon/Udon Behaviour")]
     public sealed class UdonBehaviour : AbstractUdonBehaviour, ISerializationCallbackReceiver
 #if VRC_CLIENT
         , VRC.Core.Networking.INetworkReadyReceiver
@@ -112,6 +113,8 @@ namespace VRC.Udon
         public bool HasDoneStart => _hasDoneStart;
 
         public bool HasError => _hasError;
+
+        public string LastErrorReason => _lastErrorReason;
 
         public bool SyncIsContinuous => SyncMethod == SyncType.Continuous;
         public bool SyncIsManual => SyncMethod == SyncType.Manual;
@@ -217,6 +220,7 @@ namespace VRC.Udon
         private bool _isReady;
         private string _categoryName;
         private bool _hasError;
+        private string _lastErrorReason;
         private bool _hasDoneStart;
         private bool _initialized;
         private bool _isNetworkingSupported = false;
@@ -1161,6 +1165,7 @@ namespace VRC.Udon
                         _categoryName,
                         this);
 
+                    _lastErrorReason = "Udon VM returned a failure result code (no exception thrown).";
                     _hasError = true;
                     enabled = false;
                 }
@@ -1172,6 +1177,7 @@ namespace VRC.Udon
                     _categoryName,
                     this);
 
+                _lastErrorReason = DescribeErrorChain(error);
                 _hasError = true;
                 enabled = false;
             }
@@ -1186,6 +1192,16 @@ namespace VRC.Udon
             {
                 _udonVM.SetProgramCounter(originalAddress);
             }
+        }
+
+        private static string DescribeErrorChain(Exception exception)
+        {
+            var messages = new List<string>();
+            for (Exception current = exception; current != null; current = current.InnerException)
+            {
+                messages.Add(current.Message);
+            }
+            return string.Join(" → ", messages);
         }
 
         [PublicAPI]
@@ -1349,6 +1365,13 @@ namespace VRC.Udon
             {
                 return false;
             }
+
+#if UNITY_EDITOR
+            if (!UnityEditor.EditorApplication.isPlayingOrWillChangePlaymode)
+            {
+                return false;
+            }
+#endif
 
             if(_udonVM == null)
             {
@@ -1779,6 +1802,13 @@ namespace VRC.Udon
                 return false;
             }
 
+#if UNITY_EDITOR
+            if (!UnityEditor.EditorApplication.isPlayingOrWillChangePlaymode)
+            {
+                return false;
+            }
+#endif
+
             if (_udonVM == null)
             {
                 return false;
@@ -1901,6 +1931,7 @@ namespace VRC.Udon
                 if(_udonManager == null)
                 {
                     enabled = false;
+                    _lastErrorReason = "Could not find the UdonManager.";
                     _hasError = true;
                     Logger.LogError(
                         $"Could not find the UdonManager; the UdonBehaviour on '{gameObject.name}' will not run.",
@@ -1914,6 +1945,7 @@ namespace VRC.Udon
                 if(!LoadProgram(signatureVerifier))
                 {
                     enabled = false;
+                    _lastErrorReason = "Could not load the Udon program (missing asset or signature verification failure).";
                     _hasError = true;
                     Logger.Log(
                         $"Could not load the program; the UdonBehaviour on '{gameObject.name}' will not run.",
@@ -1931,6 +1963,7 @@ namespace VRC.Udon
                 if(symbolTable == null || heap == null)
                 {
                     enabled = false;
+                    _lastErrorReason = "Invalid program (missing symbol table or heap).";
                     _hasError = true;
                     Logger.Log(
                         $"Invalid program; the UdonBehaviour on '{gameObject.name}' will not run.",
@@ -1943,6 +1976,7 @@ namespace VRC.Udon
                 if(!ResolveUdonHeapReferences(symbolTable, heap))
                 {
                     enabled = false;
+                    _lastErrorReason = "Failed to resolve a GameObject/Component reference in the program.";
                     _hasError = true;
                     Logger.Log(
                         $"Failed to resolve a GameObject/Component Reference; the UdonBehaviour on '{gameObject.name}' will not run.",
@@ -1958,6 +1992,7 @@ namespace VRC.Udon
                 if(_udonVM == null)
                 {
                     enabled = false;
+                    _lastErrorReason = "Failed to construct the UdonVM.";
                     _hasError = true;
                     Logger.LogError(
                         $"No UdonVM; the UdonBehaviour on '{gameObject.name}' will not run.",
@@ -2001,6 +2036,7 @@ namespace VRC.Udon
             catch (Exception exception)
             {
                 enabled = false;
+                _lastErrorReason = DescribeErrorChain(exception);
                 _hasError = true;
                 Logger.LogError(
                     $"An exception '{exception.Message}' occurred during initialization; the UdonBehaviour on '{gameObject.name}' will not run. Exception:\n{exception}",

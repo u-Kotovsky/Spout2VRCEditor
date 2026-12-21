@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Text;
 using UnityEditor.UIElements;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -73,105 +74,124 @@ namespace VRC.SDK3.ClientSim.Editor.VisualElements.Fields
             { typeof(Color), typeof(ColorField) },
             { typeof(Color32), typeof(ColorField) },
         };
-        
+
         public static VisualElement GenerateField<T>(string fieldName, T data)
         {
-            Type type = data.GetType();
+            Type type = data?.GetType();
 
-            if (type.IsArray)
+            if (type != null)
             {
-                Foldout Array = new Foldout();
-                Array.text = fieldName;
-                
-                for (int i = 0; i < ((Array)(object)data).Length; i++)
+                if (type.IsArray)
                 {
-                    VisualElement field = GenerateField(i.ToString(), ((Array)(object)data).GetValue(i));
-                    field.name = i.ToString();
-                    Array.Add(field);
+                    Foldout array = new Foldout();
+                    array.text = fieldName;
+                    
+                    for (int i = 0; i < ((Array)(object)data).Length; i++)
+                    {
+                        VisualElement field = GenerateField(i.ToString(), ((Array)(object)data).GetValue(i));
+                        field.name = i.ToString();
+                        array.Add(field);
+                    }
+                    
+                    return array;
                 }
                 
-                return Array;
+                if (_types.ContainsKey(type))
+                {
+                    VisualElement field = _types[type].Item1(fieldName);
+                    field.name = fieldName;
+                    return field;
+                }
             }
-            
-            if (_types.ContainsKey(type))
-            {
-                VisualElement field = _types[type].Item1(fieldName);
-                field.name = fieldName;
-                return field;
-            }
-            else
-            {
-                Label label = new Label(fieldName +" ("+type.Name+ "): " + data.ToString());
-                label.name = fieldName;
-                return label;
-            }
+
+            Label label = new Label(GetFieldLabel(fieldName, type, data));
+            label.name = fieldName;
+            return label;
         }
         
         public static bool UpdateField<T>(VisualElement field, T data)
         {
-            Type type = data.GetType();
+            Type type = data?.GetType();
 
             bool visible = true;
-            if (type.IsArray)
+            if (type != null)
             {
-                visible = false;
-                int length = Math.Min(((Array)(object)data).Length,field.childCount);
-                
-                for (int i = 0; i < length; i++)
+                if (type.IsArray)
                 {
-                    visible |= UpdateField(field[i], ((Array)(object)data).GetValue(i));
-                }
-                
-                if(length < field.childCount)
-                {
-                    for (int i = length; i < field.childCount; i++)
+                    visible = false;
+                    int length = Math.Min(((Array)(object)data).Length,field.childCount);
+                    
+                    for (int i = 0; i < length; i++)
                     {
-                        field[i].style.display = DisplayStyle.None;
+                        visible |= UpdateField(field[i], ((Array)(object)data).GetValue(i));
                     }
-                }
-                else if(length > field.childCount)
-                {
-                    for (int i = field.childCount; i < length; i++)
+                    
+                    if(length < field.childCount)
                     {
-                        VisualElement newField = GenerateField(i.ToString(), ((Array)(object)data).GetValue(i));
-                        newField.name = i.ToString();
-                        field.Add(newField);
+                        for (int i = length; i < field.childCount; i++)
+                        {
+                            field[i].style.display = DisplayStyle.None;
+                        }
                     }
+                    else if(length > field.childCount)
+                    {
+                        for (int i = field.childCount; i < length; i++)
+                        {
+                            VisualElement newField = GenerateField(i.ToString(), ((Array)(object)data).GetValue(i));
+                            newField.name = i.ToString();
+                            field.Add(newField);
+                        }
+                    }
+                    
+                    return visible;
                 }
                 
-                return visible;
-            }
-            
-            if (!_types.ContainsKey(type))
-            {
-                ((Label)field).text = field.name + "("+type.Name+ "): " + data.ToString();
-                return visible;
-            }
-            
-            // If the field is not the correct type, replace it with the correct type
-            // Can happen because json deserialization deserializes int, float, double, etc as double
-            if(_FieldType.ContainsKey(type))
-            {
-                if (field.GetType() != _FieldType[type])
+                if (!_types.ContainsKey(type))
                 {
-                    VisualElement newField = GenerateField(field.name, data);
-                    field.parent.Add(newField);
-                    newField.PlaceInFront(field);
-                    field.RemoveFromHierarchy();
-                    return true;
+                    ((Label)field).text = GetFieldLabel(field.name, type, data);
+                    return visible;
+                }
+
+                // If the field is not the correct type, replace it with the correct type
+                // Can happen because json deserialization deserializes int, float, double, etc as double
+                if(_FieldType.ContainsKey(type))
+                {
+                    if (field.GetType() != _FieldType[type])
+                    {
+                        VisualElement newField = GenerateField(field.name, data);
+                        field.parent.Add(newField);
+                        newField.PlaceInFront(field);
+                        field.RemoveFromHierarchy();
+                        return true;
+                    }
+
+                    _types[type].Item2(field, data);
+                    return visible;
                 }
             }
-            else
+
+            Label label = new Label(GetFieldLabel(field.name, type, data));
+            label.name = field.name;
+            field.parent.Add(label);
+            field.RemoveFromHierarchy();
+            return true;
+        }
+
+        private static readonly StringBuilder FieldLabelBuilder = new StringBuilder();
+        private static string GetFieldLabel(string fieldName, Type type, object data)
+        {
+            FieldLabelBuilder.Append(fieldName);
+            if (type != null)
             {
-                Label label = new Label(field.name +" ("+type.Name+ "): " + data.ToString());
-                label.name = field.name;
-                field.parent.Add(label);
-                field.RemoveFromHierarchy();
-                return true;
+                FieldLabelBuilder.Append(" (");
+                FieldLabelBuilder.Append(type.Name);
+                FieldLabelBuilder.Append(")");
             }
-            
-            _types[type].Item2(field, data);
-            return visible;
+            FieldLabelBuilder.Append(": ");
+            FieldLabelBuilder.Append(data?.ToString() ?? "null");
+            string label = FieldLabelBuilder.ToString();
+            FieldLabelBuilder.Clear();
+            return label;
         }
     }
 }

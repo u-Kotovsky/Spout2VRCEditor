@@ -10,6 +10,7 @@ namespace VRC.SDK3.Editor
         public const string WORLD_NAME_KEY = SESSION_STATE_PREFIX + ".World.Name";
         public const string WORLD_DESC_KEY = SESSION_STATE_PREFIX + ".World.Desc";
         public const string WORLD_TAGS_KEY = SESSION_STATE_PREFIX + ".World.Tags";
+        public const string WORLD_AI_DISCLOSURE_KEY = SESSION_STATE_PREFIX + ".World.AiDisclosure";
         public const string WORLD_CAPACITY_KEY = SESSION_STATE_PREFIX + ".World.Capacity";
         public const string WORLD_RECOMMENDED_CAPACITY_KEY = SESSION_STATE_PREFIX + ".World.RecommendedCapacity";
         public const string WORLD_THUMBPATH_KEY = SESSION_STATE_PREFIX + ".World.ThumbPath";
@@ -31,6 +32,12 @@ namespace VRC.SDK3.Editor
         {
             get => SessionState.GetString(WORLD_TAGS_KEY, "");
             set => SessionState.SetString(WORLD_TAGS_KEY, value);
+        }
+
+        public static string WorldAiDisclosure
+        {
+            get => SessionState.GetString(WORLD_AI_DISCLOSURE_KEY, "");
+            set => SessionState.SetString(WORLD_AI_DISCLOSURE_KEY, value);
         }
 
         public static int WorldCapacity
@@ -71,6 +78,7 @@ namespace VRC.SDK3.Editor
             SessionState.EraseString(WORLD_NAME_KEY);
             SessionState.EraseString(WORLD_DESC_KEY);
             SessionState.EraseString(WORLD_TAGS_KEY);
+            SessionState.EraseString(WORLD_AI_DISCLOSURE_KEY);
             SessionState.EraseInt(WORLD_CAPACITY_KEY);
             SessionState.EraseString(WORLD_THUMBPATH_KEY);
         }

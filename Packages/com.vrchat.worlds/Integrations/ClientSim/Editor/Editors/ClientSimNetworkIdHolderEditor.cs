@@ -58,7 +58,14 @@ namespace VRC.SDK3.ClientSim.Editor
                     {
                         MonoBehaviour component = networkIdHolder._components[i];
                         if(networkIdHolder._data.Count > i)
-                            encodeDecoder.UpdateFields(component,_List[i],networkIdHolder._data[i].DataDictionary);
+                        {
+                            if (_List.childCount <= i)
+                            {
+                                // Just in time for late added data
+                                _List.Add(encodeDecoder.GenerateFields(component, networkIdHolder._data[i].DataDictionary));
+                            }
+                            encodeDecoder.UpdateFields(component, _List[i], networkIdHolder._data[i].DataDictionary);
+                        }
                     }
                 }
             }

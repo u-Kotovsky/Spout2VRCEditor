@@ -12,7 +12,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c333ccfdd0cbdbc4ca30cef2dd6e6b9b, type: 3}
   m_Name: DebugLogProvider
   m_EditorClassIdentifier: 
-  serializedUdonProgramAsset: {fileID: 11400000, guid: 543aaa3af80796143b5457fd07fb6f54, type: 2}
+  serializedUdonProgramAsset: {fileID: 11400000, guid: 02d9d605b1a41374eb9854e0e262347a,
+    type: 2}
   udonAssembly: 
   assemblyError: 
   sourceCsScript: {fileID: 11500000, guid: 0124bc6928faf904984b3af62be2eb48, type: 3}

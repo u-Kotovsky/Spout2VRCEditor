@@ -438,21 +438,14 @@ namespace UdonSharpEditor
             if (GUILayout.Button("Create Script"))
             {
                 string thisPath = AssetDatabase.GetAssetPath(programAsset);
-                string fileName = Path.GetFileNameWithoutExtension(thisPath).Replace(" Udon C# Program Asset", "").Replace(" ", "").Replace("#", "Sharp");
-                string chosenFilePath = EditorUtility.SaveFilePanel("Save UdonSharp File", Path.GetDirectoryName(thisPath), fileName, "cs");
+                string startDirectory = Path.GetDirectoryName(thisPath);
 
-                if (chosenFilePath.Length > 0)
+                // Create a script with no automatic asset as we're about to assign our existing one below.
+                string scriptFilePath = UdonSharpBehaviourEditor.CreateUSharpScript(startDirectory, false);
+
+                if (!string.IsNullOrEmpty(scriptFilePath))
                 {
-                    chosenFilePath = UdonSharpSettings.SanitizeScriptFilePath(chosenFilePath);
-
-                    string fileContents = UdonSharpSettings.GetProgramTemplateString(Path.GetFileNameWithoutExtension(chosenFilePath));
-
-                    File.WriteAllText(chosenFilePath, fileContents, System.Text.Encoding.UTF8);
-
-                    AssetDatabase.ImportAsset(chosenFilePath, ImportAssetOptions.ForceSynchronousImport);
-                    AssetDatabase.Refresh();
-
-                    programAsset.sourceCsScript = AssetDatabase.LoadAssetAtPath<MonoScript>(chosenFilePath);
+                    programAsset.sourceCsScript = AssetDatabase.LoadAssetAtPath<MonoScript>(scriptFilePath);
 
                     return true;
                 }
@@ -1405,6 +1398,34 @@ namespace UdonSharpEditor
                         if (PrefabUtility.IsPartOfPrefabInstance(behaviour))
                             PrefabUtility.RecordPrefabInstancePropertyModifications(behaviour);
                     }
+                }
+            }
+
+            Renderer[] outlineRenderers = behaviours[0].OutlineRenderers;
+
+            EditorGUI.BeginChangeCheck();
+            SerializedObject serializedBehaviour = new SerializedObject(behaviours[0]);
+            SerializedProperty propOutlineRenderers = serializedBehaviour.FindProperty("OutlineRenderers");
+            EditorGUILayout.PropertyField(propOutlineRenderers, new GUIContent("Outline Renderers"), true);
+
+            bool guiChanged = EditorGUI.EndChangeCheck();
+            bool propertyChanged = serializedBehaviour.ApplyModifiedProperties();
+
+            if (guiChanged || propertyChanged)
+            {
+                outlineRenderers = new Renderer[propOutlineRenderers.arraySize];
+                for (int i = 0; i < propOutlineRenderers.arraySize; ++i)
+                {
+                    outlineRenderers[i] = (Renderer)propOutlineRenderers.GetArrayElementAtIndex(i).objectReferenceValue;
+                }
+
+                foreach (UdonBehaviour behaviour in behaviours)
+                {
+                    Undo.RecordObject(behaviour, "Change outline renderers");
+                    behaviour.OutlineRenderers = outlineRenderers;
+
+                    if (PrefabUtility.IsPartOfPrefabInstance(behaviour))
+                        PrefabUtility.RecordPrefabInstancePropertyModifications(behaviour);
                 }
             }
             

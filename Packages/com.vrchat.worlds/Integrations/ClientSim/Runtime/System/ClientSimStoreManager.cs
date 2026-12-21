@@ -84,7 +84,7 @@ namespace VRC.SDK3.ClientSim
                     if (p.Purchased)
                     {
                         UdonProductStub stub = new UdonProductStub(p, _playerManager.LocalPlayer());
-                        OwnedProducts.Add(p.ID, stub);
+                        OwnedProducts[p.ID] = stub;
                         foreach (UdonBehaviour ub in udonBehaviours)
                         {
                             ub.RunEvent("_onPurchaseConfirmed", ("result", stub), ("player", _playerManager.LocalPlayer()), ("purchasedNow", false));

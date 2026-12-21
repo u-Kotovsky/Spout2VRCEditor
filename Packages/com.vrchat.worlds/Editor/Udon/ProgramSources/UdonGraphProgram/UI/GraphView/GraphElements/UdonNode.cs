@@ -979,7 +979,9 @@ namespace VRC.Udon.Editor.ProgramSources.UdonGraphProgram.UI.GraphView
 
         private Type GetTypeForDefinition(UdonNodeDefinition udonNodeDefinition)
         {
-            string targetUid = data.nodeValues[0].Deserialize().ToString();
+            object targetUidObject = data.nodeValues[0].Deserialize();
+            if (targetUidObject == null) return typeof(object);
+            string targetUid = targetUidObject.ToString();
             UdonNodeData varData = Graph.VariableNodes.FirstOrDefault(n => n.uid == targetUid);
             if (varData == null) return typeof(object);
             var targetDefinition = UdonEditorManager.Instance.GetNodeDefinition(varData.fullName);

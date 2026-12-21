@@ -449,8 +449,10 @@ namespace VRC.SDKBase.Validation
             "VRC.SDK3.Components.VRCMirrorReflection",
             "VRC.SDK3.Components.VRCSceneDescriptor",
             "VRC.SDK3.Components.VRCStation",
+            "VRC.SDK3.Components.VRCVelocityTracker",
             "VRC.SDK3.Components.VRCUiShape",
             "VRC.SDK3.Components.VRCObjectSync",
+            "VRC.SDK3.Components.VRCBillboard",
             "VRC.SDK3.Components.VRCObjectPool",
             "VRC.SDK3.Components.VRCInputFieldKeyboardOverride",
 #if VRC_ENABLE_PLAYER_PERSISTENCE
@@ -468,6 +470,7 @@ namespace VRC.SDKBase.Validation
             "VRC.SDK3.Components.VRCCameraDollyAnimation",
             "VRC.SDK3.Components.VRCCameraDollyPath",
             "VRC.SDK3.Components.VRCCameraDollyPathPoint",
+            "VRC.SDK3.Components.VRCPlacementZone",
             "VRC.Udon.UdonBehaviour",
             "VRC.Udon.AbstractUdonBehaviourEventProxy",
             "VRC.SDK3.Dynamics.PhysBone.Components.VRCPhysBone",

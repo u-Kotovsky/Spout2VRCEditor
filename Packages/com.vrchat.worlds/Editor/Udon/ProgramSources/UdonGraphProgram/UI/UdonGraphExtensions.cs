@@ -132,7 +132,7 @@ namespace VRC.Udon.Editor.ProgramSources.UdonGraphProgram.UI
 
         public static bool ShouldShowDocumentationLink(UdonNodeDefinition definition)
         {
-        List<string> specialNames = new List<string>
+            HashSet<string> specialNames = new HashSet<string>
             {
                 "Block",
                 "Branch",
@@ -142,28 +142,88 @@ namespace VRC.Udon.Editor.ProgramSources.UdonGraphProgram.UI
                 "Get_Variable",
                 "Set_Variable",
                 "Set_ReturnValue",
+                "Event_PostLateUpdate",
                 "Event_Custom",
+                "Event_Custom_1_Parameters",
+                "Event_Custom_2_Parameters",
+                "Event_Custom_3_Parameters",
+                "Event_Custom_4_Parameters",
+                "Event_Custom_5_Parameters",
+                "Event_Custom_6_Parameters",
+                "Event_Custom_7_Parameters",
+                "Event_Custom_8_Parameters",
+                "Event_InputDrop",
+                "Event_InputGrab",
+                "Event_InputJump",
+                "Event_InputLookHorizontal",
+                "Event_InputLookVertical",
+                "Event_InputMoveHorizontal",
+                "Event_InputMoveVertical",
+                "Event_InputUse",
+                "Event_Interact",
+                "Event_OnAsyncGpuReadbackComplete",
 				"Event_OnAvatarChanged",
                 "Event_OnAvatarEyeHeightChanged",
+                "Event_OnContactEnter",
+                "Event_OnContactExit",
                 "Event_OnDataStorageAdded",
                 "Event_OnDataStorageChanged",
                 "Event_OnDataStorageRemoved",
+                "Event_OnDeserialization",
+                "Event_OnDroneTriggerEnter",
+                "Event_OnDroneTriggerExit",
+                "Event_OnDroneTriggerStay",
                 "Event_OnDrop",
-                "Event_Interact",
+                "Event_OnImageLoadError",
+                "Event_OnImageLoadSuccess",
+                "Event_OnInputMethodChanged",
+                "Event_OnLanguageChanged",
                 "Event_OnNetworkReady",
+                "Event_OnOwnershipRequest",
                 "Event_OnOwnershipTransferred",
+                "Event_OnPersistenceUsageUpdated",
+                "Event_OnPhysBoneGrabbed",
+                "Event_OnPhysBonePosed",
+                "Event_OnPhysBoneReleased",
+                "Event_OnPhysBoneUnPosed",
                 "Event_OnPickup",
                 "Event_OnPickupUseDown",
                 "Event_OnPickupUseUp",
+                "Event_OnPlayerCollisionEnter",
+                "Event_OnPlayerCollisionExit",
+                "Event_OnPlayerCollisionStay",
+                "Event_OnPlayerDataStorageExceeded",
+                "Event_OnPlayerDataStorageWarning",
+                "Event_OnPlayerDataUpdated",
                 "Event_OnPlayerJoined",
                 "Event_OnPlayerLeft",
+                "Event_OnPlayerObjectStorageExceeded",
+                "Event_OnPlayerObjectStorageWarning",
+                "Event_OnPlayerParticleCollision",
+                "Event_OnPlayerRespawn",
+                "Event_OnPlayerRestored",
+                "Event_OnPlayerTriggerEnter",
+                "Event_OnPlayerTriggerExit",
+                "Event_OnPlayerTriggerStay",
+                "Event_OnPostSerialization",
+                "Event_OnPreSerialization",
+                "Event_OnScreenUpdate",
                 "Event_OnSpawn",
                 "Event_OnStationEntered",
                 "Event_OnStationExited",
+                "Event_OnStringLoadError",
+                "Event_OnStringLoadSuccess",
+                "Event_OnVariableChange",
                 "Event_OnVideoEnd",
+                "Event_OnVideoError",
+                "Event_OnVideoLoop",
                 "Event_OnVideoPause",
                 "Event_OnVideoPlay",
+                "Event_OnVideoReady",
                 "Event_OnVideoStart",
+                "Event_OnVRCCameraSettingsChanged",
+                "Event_OnVRCPlusMassGift",
+                "Event_OnVRCQualitySettingsChanged",
                 "Event_MidiNoteOn",
                 "Event_MidiNoteOff",
                 "Event_MidiControlChange",
@@ -172,20 +232,26 @@ namespace VRC.Udon.Editor.ProgramSources.UdonGraphProgram.UI
                 "VRCUdonCommonInterfacesIUdonEventReceiver.__GetHeapVariable__SystemString__SystemObject",
                 "Const_VRCUdonCommonInterfacesIUdonEventReceiver",
                 "Event_OnPurchaseConfirmed",
+                "Event_OnPurchaseConfirmedMultiple",
                 "Event_OnPurchaseUse",
                 "Event_OnPurchaseExpired",
+                "Event_OnPurchasesLoaded",
+                "Event_OnProductEvent",
                 "Event_OnListPurchases",
                 "Event_OnListAvailableProducts",
+                "Event_OnListProductOwners",
                 "Event_OnMasterTransferred",
                 "Event_OnPlayerSuspendChanged",
             };
 
-                // Don't show for any of these
-                return !(definition.type == null ||
-                    definition.type.Namespace == null ||
-                    specialNames.Contains(definition.fullName) ||
-                    (!definition.type.Namespace.Contains("UnityEngine") &&
-                    !definition.type.Namespace.Contains("System")));
+            // Don't show for any of these
+            return !(definition.type == null ||
+                definition.type.Namespace == null ||
+                definition.fullName.Contains("GetHashCode") || // Unity docs structure inconsistent
+                definition.fullName.Contains("ToString") || // Unity docs structure inconsistent
+                specialNames.Contains(definition.fullName) ||
+                (!definition.type.Namespace.Contains("UnityEngine") &&
+                !definition.type.Namespace.Contains("System")));
         }
 
         private const string Url1DArrays =
@@ -194,9 +260,12 @@ namespace VRC.Udon.Editor.ProgramSources.UdonGraphProgram.UI
             "https://learn.microsoft.com/en-us/dotnet/api/system.object.tostring?view=netframework-4.8";
         public static string GetDocumentationLink(UdonNodeDefinition definition)
         {
+            Match majorVersionMatch = Regex.Match(Application.unityVersion, @"^\d+\.\d+");
+            string majorVersion = majorVersionMatch.Success ? majorVersionMatch.Value : "2022.3";
+
             if (definition.fullName.StartsWithCached("Event_"))
             {
-                string url = "https://docs.unity3d.com/2018.4/Documentation/ScriptReference/MonoBehaviour.";
+                string url = $"https://docs.unity3d.com/{majorVersion}/Documentation/ScriptReference/MonoBehaviour.";
                 url += definition.name;
                 url += ".html";
                 return url;
@@ -234,17 +303,17 @@ namespace VRC.Udon.Editor.ProgramSources.UdonGraphProgram.UI
                         return UrlObjectToString;
                     }
                     
-                    string url = "https://docs.microsoft.com/en-us/dotnet/api/system.array.";
+                    string url = "https://docs.microsoft.com/en-us/dotnet/api/system.array";
                     
                     if (definition.fullName.Contains("__get_") || definition.fullName.Contains("__set_"))
                     {
                         if (definition.fullName.Contains("__get_"))
                         {
-                            url += definition.name.Split(new[] { "get_" }, StringSplitOptions.None)[1];
+                            url += "." + definition.name.Split(new[] { "get_" }, StringSplitOptions.None)[1];
                         }
                         else
                         {
-                            url += definition.name.Split(new[] { "set_" }, StringSplitOptions.None)[1];
+                            url += "." + definition.name.Split(new[] { "set_" }, StringSplitOptions.None)[1];
                         }
                     }
                     else if (!(definition.fullName.Contains("Const_") || definition.fullName.Contains("Type_") || definition.fullName.Contains("Variable_")))
@@ -255,7 +324,7 @@ namespace VRC.Udon.Editor.ProgramSources.UdonGraphProgram.UI
                         {
                             definitionName = definitionName.Replace("get_", "").Replace("set_", "");
                         }
-                        url += definitionName.Split(' ')[1];
+                        url += "." + definitionName.Split(' ')[1];
                     }
                     
                     url += "?view=netframework-4.8";
@@ -271,41 +340,56 @@ namespace VRC.Udon.Editor.ProgramSources.UdonGraphProgram.UI
 
             if (definition.type.Namespace.Contains("UnityEngine"))
             {
-                string url = "https://docs.unity3d.com/2018.4/Documentation/ScriptReference/";
-                if (definition.type.Namespace != "UnityEngine")
-                {
-                    url += definition.type.Namespace.Replace("UnityEngine.", "");
-                    url += ".";
-                }
-                url += definition.type.Name;
+                string url = $"https://docs.unity3d.com/{majorVersion}/Documentation/ScriptReference/";
 
+                if (definition.fullName.Contains("Const_") || definition.fullName.Contains("Type_") || definition.fullName.Contains("Variable_") || definition.fullName.Contains("__op_"))
+                {
+                    if (definition.type.Namespace != null && definition.type.Namespace != "UnityEngine")
+                    {
+                        url += definition.type.Namespace.Replace("UnityEngine.", "");
+                        url += ".";
+                    }
+
+                    url += definition.type.Name;
+                    url += ".html";
+                    return url;
+                }
+
+                string memberName;
+                bool isProperty;
                 if (definition.fullName.Contains("__get_") || definition.fullName.Contains("__set_"))
                 {
                     if (definition.fullName.Contains("__get_"))
                     {
-                        url += "-" + definition.name.Split(new[] { "get_" }, StringSplitOptions.None)[1];
+                        memberName = definition.name.Split(new[] { "get_" }, StringSplitOptions.None)[1];
                     }
                     else
                     {
-                        url += "-" + definition.name.Split(new[] { "set_" }, StringSplitOptions.None)[1];
+                        memberName = definition.name.Split(new[] { "set_" }, StringSplitOptions.None)[1];
                     }
-
-                    url += ".html";
-                    return url;
+                    isProperty = true;
                 }
-
-                if (definition.fullName.Contains("Const_") || definition.fullName.Contains("Type_") || definition.fullName.Contains("Variable_"))
-                {
-                    url += ".html";
-                    return url;
-                }
-
+                else
                 {
                     // Methods
-                    url += "." + definition.name.Split(' ')[1];
-                    url += ".html";
-                    return url;
+                    memberName = definition.name.Split(' ')[1];
+                    isProperty = false;
                 }
+
+                // Open docs on the least derived type
+                Type leastDerivedType = GetLeastDerivedDefiningUnityType(definition.type, memberName);
+
+                if (leastDerivedType.Namespace != null && leastDerivedType.Namespace != "UnityEngine")
+                {
+                    url += leastDerivedType.Namespace.Replace("UnityEngine.", "");
+                    url += ".";
+                }
+
+                url += leastDerivedType.Name;
+                url += isProperty ? "-" : ".";
+                url += memberName;
+                url += ".html";
+                return url;
             }
 
             if (definition.type.Namespace.Contains("System"))
@@ -349,6 +433,23 @@ namespace VRC.Udon.Editor.ProgramSources.UdonGraphProgram.UI
             }
 
             return "";
+        }
+
+        private static Type GetLeastDerivedDefiningUnityType(Type mostDerived, string memberName)
+        {
+            Type leastDerived = mostDerived;
+            do
+            {
+                Type leastDerivedCandidate = leastDerived.BaseType;
+                if (leastDerivedCandidate != null && leastDerivedCandidate.GetMember(memberName).Length > 0 && leastDerivedCandidate.Namespace != null && leastDerivedCandidate.Namespace.Contains("UnityEngine"))
+                {
+                    leastDerived = leastDerivedCandidate;
+                }
+                else
+                {
+                    return leastDerived;
+                }
+            } while (true);
         }
 
         #endregion

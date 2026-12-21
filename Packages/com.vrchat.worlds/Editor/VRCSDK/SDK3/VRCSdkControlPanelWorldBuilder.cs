@@ -30,6 +30,7 @@ using VRC.Udon.Common.Interfaces;
 using Object = UnityEngine.Object;
 using VRC.SDK3A.Editor.Elements;
 using UnityEngine.Rendering.PostProcessing;
+using VRC.Core.Pool;
 using VRC.Dynamics;
 using VRC.SDK3.Editor.Exceptions;
 using Button = UnityEngine.UIElements.Button;
@@ -52,6 +53,12 @@ namespace VRC.SDK3.Editor
         private const string COMMUNITY_LABS_HELP_URL =
             "https://creators.vrchat.com/worlds/submitting-a-world-to-be-made-public/#submitting-to-community-labs";
         private readonly string[] COMMUNITY_LABS_BLOCKED_TAGS = {"admin_approved", "system_labs", "admin_lock_labs", "system_troll"};
+        private const string AI_ASSETS_TAG = "ai_assets";
+        private const string AI_CODE_TAG = "ai_code";
+        private const string AI_OTHER_TAG = "ai_other";
+        private const string AI_NONE_TAG = "ai_none";
+        private static readonly string[] AI_USAGE_TAGS = {AI_ASSETS_TAG, AI_CODE_TAG, AI_OTHER_TAG, AI_NONE_TAG};
+        private const string AI_USAGE_HELP_URL = "https://creators.vrchat.com/worlds/ai-usage-disclosure";
         private const int WORLD_MAX_CAPAITY = 80;
         private const float WORLD_MAX_SPAWN_OFFSET = 1000f;
         private const string WORLD_SPAWN_EMPTY_ERROR =
@@ -429,6 +436,77 @@ namespace VRC.SDK3.Editor
         private void OnGUISceneCheck(VRC_SceneDescriptor scene)
         {
             CheckUploadChanges(scene);
+
+            List<PipelineManager> pipelineManagers = GatherComponentsOfTypeInScene<PipelineManager>();
+            if (pipelineManagers.Count > 1)
+            {
+                _builder.OnGUIError(scene, "There are multiple pipeline manager components in the scene. There must be exactly one on the same game object as the scene descriptor.",
+                    () =>
+                    {
+                        using (ListPool.Get(out List<Object> pipelineManagerObjects))
+                        {
+                            foreach (PipelineManager pm in pipelineManagers)
+                            {
+                                pipelineManagerObjects.Add(pm.gameObject);
+                            }
+
+                            Selection.objects = pipelineManagerObjects.ToArray();
+                        }
+                    },
+                    () =>
+                    {
+                        Undo.SetCurrentGroupName("Remove Excess Pipeline Managers");
+                        int undoGroup = Undo.GetCurrentGroup();
+                        try
+                        {
+                            // First, find the manager to preserve - the first one on the scene root that has an assigned ID.
+                            PipelineManager preservedManager = null;
+                            PipelineManager[] rootPipelineManagers = _scenes[0].gameObject.GetComponents<PipelineManager>();
+                            if (rootPipelineManagers.Length > 0)
+                            {
+                                for (int i = 0; i < rootPipelineManagers.Length; i++)
+                                {
+                                    if (!string.IsNullOrEmpty(rootPipelineManagers[i].blueprintId))
+                                    {
+                                        preservedManager = rootPipelineManagers[i];
+                                        break;
+                                    }
+                                }
+
+                                if (preservedManager == null)
+                                {
+                                    // They're all empty...just use the first one.
+                                    preservedManager = rootPipelineManagers[0];
+                                }
+                            }
+                            
+                            // Now remove all pipeline managers except the preserved one, if any.
+                            for (int i = 0; i < pipelineManagers.Count; i++)
+                            {
+                                PipelineManager pm = pipelineManagers[i];
+                                if (pm == preservedManager)
+                                {
+                                    continue;
+                                }
+                                Undo.DestroyObjectImmediate(pm);
+                            }
+                        }
+                        finally
+                        {
+                            Undo.CollapseUndoOperations(undoGroup);
+                        }
+                    });
+            }
+            else if (pipelineManagers.Count == 0)
+            {
+                // Very unlikely this could happen but let's cover it anyway.
+                _builder.OnGUIError(scene, "This scene has no pipeline manager component. There must be exactly one on the same game object as the scene descriptor.",
+                    null,
+                    delegate
+                    {
+                        Undo.AddComponent<PipelineManager>(_scenes[0].gameObject);
+                    });
+            }
 
             List<VRC_EventHandler> sdkBaseEventHandlers = GatherComponentsOfTypeInScene<VRC_EventHandler>();
 
@@ -863,7 +941,7 @@ namespace VRC.SDK3.Editor
                     AssetDatabase.Refresh();
                 });
         }
-        
+
         private void VerifySpawnPlacement(VRC_SceneDescriptor scene)
         {
             bool IsSpawnInPositionLimits(Vector3 position)
@@ -1211,6 +1289,11 @@ namespace VRC.SDK3.Editor
         private Thumbnail _thumbnail;
         private BuilderProgress _builderProgress;
         private Toggle _worldDebuggingToggle;
+        private Toggle _aiAssetsToggle;
+        private Toggle _aiCodeToggle;
+        private Toggle _aiOtherToggle;
+        private Toggle _aiNoneToggle;
+        private VRCTextField _aiDisclosureField;
         private ContentWarningsField _contentWarningsField;
         protected VisualElement _v3Block;
         private VisualElement _visibilityBlock;
@@ -1309,6 +1392,7 @@ namespace VRC.SDK3.Editor
             _recommendedCapacityField = root.Q<IntegerField>("content-recommended-capacity");
             var recommendedCapacityFieldHelpButton = root.Q<Button>("show-recommended-capacity-help-button");
             _thumbnailBlock = root.Q<ThumbnailBlock>();
+            _thumbnailBlock.ShowAccuracyWarning = true;
             _thumbnail = _thumbnailBlock.Thumbnail;
             _tagsField = root.Q<TagsField>("content-tags");
             _contentWarningsField = root.Q<ContentWarningsField>("content-warnings");
@@ -1318,6 +1402,7 @@ namespace VRC.SDK3.Editor
             _contentWarningsField.SetPopupBoundsReference(warningTagsBlock);
             
             var worldDebuggingHelpButton = root.Q<Button>("show-world-debugging-help-button");
+            var aiUsageHelpButton = root.Q<Button>("show-ai-usage-help-button");
             var platformsBlock = root.Q<Label>("content-platform-info");
             _lastUpdatedLabel = root.Q<Label>("last-updated-label");
             _versionLabel = root.Q<Label>("version-label");
@@ -1325,6 +1410,11 @@ namespace VRC.SDK3.Editor
             _saveChangesButton = _saveChangesBlock.Q<Button>("save-changes-button");
             _discardChangesButton = _saveChangesBlock.Q<Button>("discard-changes-button");
             _worldDebuggingToggle = root.Q<Toggle>("world-debugging-toggle");
+            _aiAssetsToggle = root.Q<Toggle>("ai-assets-toggle");
+            _aiCodeToggle = root.Q<Toggle>("ai-code-toggle");
+            _aiOtherToggle = root.Q<Toggle>("ai-other-toggle");
+            _aiNoneToggle = root.Q<Toggle>("ai-none-toggle");
+            _aiDisclosureField = root.Q<VRCTextField>("content-ai-disclosure");
             _validationsFoldout = _builder.rootVisualElement.Q<StepFoldout>("validations-foldout");
             
             _visibilityBlock = root.Q("visibility-block");
@@ -1388,6 +1478,10 @@ namespace VRC.SDK3.Editor
                     "Warning: Enabling world debug tools will reveal the location and state of Udon Behaviours in your world. If you are making a puzzle world, or have secrets in your world, this could ruin the fun!\n\n" +
                     "To use the world debug tools, you'll need to pass the --enable-debug-gui flag to VRChat at startup, and press RShift and ` along with 7, 8, or 9. See the keyboard binding documentation at docs.vrchat.com for more details.",
                     root);
+            };
+            aiUsageHelpButton.clicked += () =>
+            {
+                Application.OpenURL(AI_USAGE_HELP_URL);
             };
             communityLabsHelpButton.clicked += () =>
             {
@@ -1558,12 +1652,19 @@ namespace VRC.SDK3.Editor
             _contentWarningsField.SelectedOptions = worldTags;
             _contentWarningsField.OnToggleOption += HandleToggleTag;
 
+            RefreshAiUsageFields();
+
             _nameField.RegisterValueChangedCallback(HandleNameChange);
             _descriptionField.RegisterValueChangedCallback(HandleDescriptionChange);
             _capacityField.RegisterValueChangedCallback(HandleCapacityChange);
             _recommendedCapacityField.RegisterValueChangedCallback(HandleRecommendedCapacityChange);
             _thumbnailBlock.OnNewThumbnailSelected += HandleThumbnailChanged;
             _worldDebuggingToggle.RegisterValueChangedCallback(HandleWorldDebuggingChange);
+            _aiAssetsToggle.RegisterValueChangedCallback(evt => HandleAiUsageChange(AI_ASSETS_TAG, evt.newValue));
+            _aiCodeToggle.RegisterValueChangedCallback(evt => HandleAiUsageChange(AI_CODE_TAG, evt.newValue));
+            _aiOtherToggle.RegisterValueChangedCallback(evt => HandleAiUsageChange(AI_OTHER_TAG, evt.newValue));
+            _aiNoneToggle.RegisterValueChangedCallback(evt => HandleAiUsageChange(AI_NONE_TAG, evt.newValue));
+            _aiDisclosureField.RegisterValueChangedCallback(HandleAiDisclosureChange);
 
             _discardChangesButton.clicked += HandleDiscardChangesClick;
             _saveChangesButton.clicked += HandleSaveChangesClick;
@@ -1576,8 +1677,8 @@ namespace VRC.SDK3.Editor
             // Do not clear blueprint IDs during a build or upload
             if (_buildState != SdkBuildState.Building && _uploadState != SdkUploadState.Uploading)
             {
-                Core.Logger.LogError("Loaded data for an world we do not own, clearing blueprint ID");
-                Undo.RecordObject(pm, "Cleared the blueprint ID we do not own");
+                Core.Logger.LogWarning("Loaded data for a world we do not own, clearing blueprint ID");
+                Undo.RecordObject(pm, "Clear Unowned Blueprint ID");
                 pm.blueprintId = "";
                 _lastBlueprintId = "";
             }
@@ -1592,6 +1693,8 @@ namespace VRC.SDK3.Editor
 
             _worldData.Description = WorldBuilderSessionState.WorldDesc;
             _descriptionField.SetValueWithoutNotify(_worldData.Description);
+
+            _worldData.AiDisclosure = WorldBuilderSessionState.WorldAiDisclosure;
 
             _worldData.Tags = new List<string>(WorldBuilderSessionState.WorldTags.Split('|', StringSplitOptions.RemoveEmptyEntries).Where(t => !string.IsNullOrWhiteSpace(t)));
             _tagsField.tags = _contentWarningsField.SelectedOptions = _worldData.Tags;
@@ -1712,6 +1815,47 @@ namespace VRC.SDK3.Editor
 
             IsContentInfoDirty = CheckDirty();
         }
+
+        private void HandleAiUsageChange(string tag, bool selected)
+        {
+            _worldData.Tags ??= new List<string>();
+
+            if (!selected)
+            {
+                _worldData.Tags.Remove(tag);
+            }
+            else if (tag == AI_NONE_TAG)
+            {
+                _worldData.Tags.RemoveAll(AI_USAGE_TAGS.Contains);
+                _worldData.Tags.Add(AI_NONE_TAG);
+                _worldData.AiDisclosure = "";
+            }
+            else
+            {
+                _worldData.Tags.Remove(AI_NONE_TAG);
+                if (!_worldData.Tags.Contains(tag))
+                    _worldData.Tags.Add(tag);
+            }
+
+            RefreshAiUsageFields();
+
+            if (IsNewWorld)
+            {
+                WorldBuilderSessionState.WorldTags = string.Join("|", _worldData.Tags);
+                WorldBuilderSessionState.WorldAiDisclosure = _worldData.AiDisclosure;
+            }
+
+            IsContentInfoDirty = CheckDirty();
+        }
+
+        private void HandleAiDisclosureChange(ChangeEvent<string> evt)
+        {
+            _worldData.AiDisclosure = evt.newValue;
+            if (IsNewWorld)
+                WorldBuilderSessionState.WorldAiDisclosure = _worldData.AiDisclosure;
+
+            IsContentInfoDirty = CheckDirty();
+        }
         
         private void HandleSelectThumbnailClick()
         {
@@ -1803,6 +1947,7 @@ namespace VRC.SDK3.Editor
             _lastUpdatedLabel.text = _worldData.UpdatedAt != DateTime.MinValue ? _worldData.UpdatedAt.ToString() : _worldData.CreatedAt.ToString();
             _versionLabel.text = _worldData.Version.ToString();
             _worldDebuggingToggle.value = _worldData.Tags?.Contains("debug_allowed") ?? false;
+            RefreshAiUsageFields();
             _nameField.Reset();
             _descriptionField.Reset();
             _newThumbnailImagePath = null;
@@ -1924,6 +2069,7 @@ namespace VRC.SDK3.Editor
             _descriptionField.value = _worldData.Description;
             _lastUpdatedLabel.text = _worldData.UpdatedAt != DateTime.MinValue ? _worldData.UpdatedAt.ToString() : _worldData.CreatedAt.ToString();
             _versionLabel.text = _worldData.Version.ToString();
+            RefreshAiUsageFields();
             _nameField.Reset();
             _descriptionField.Reset();
             IsContentInfoDirty = false;
@@ -2019,7 +2165,38 @@ namespace VRC.SDK3.Editor
                    _worldData.Tags.SequenceEqual(_originalWorldData.Tags) &&
                    (_worldData.PreviewYoutubeId == _originalWorldData.PreviewYoutubeId) && // yt id can be null
                    _worldData.Capacity.Equals(_originalWorldData.Capacity) &&
-                   _worldData.RecommendedCapacity.Equals(_originalWorldData.RecommendedCapacity);
+                   _worldData.RecommendedCapacity.Equals(_originalWorldData.RecommendedCapacity) &&
+                   (_worldData.AiDisclosure ?? "") == (_originalWorldData.AiDisclosure ?? "");
+        }
+
+        private static bool HasAiUsageSelection(List<string> tags)
+        {
+            return tags != null && tags.Any(AI_USAGE_TAGS.Contains);
+        }
+
+        private void ReportAiUsageGateShown()
+        {
+            // _originalWorldData lags behind a world switch
+            if (!IsNewWorld && (string.IsNullOrWhiteSpace(_worldData.ID) || _worldData.ID != _originalWorldData.ID)) return;
+
+            var worldKey = IsNewWorld ? EditorSceneManager.GetActiveScene().path : _worldData.ID;
+            var sessionKey = $"{WorldBuilderSessionState.SESSION_STATE_PREFIX}.AiUsageGateReported.{worldKey}";
+            if (SessionState.GetBool(sessionKey, false)) return;
+            SessionState.SetBool(sessionKey, true);
+
+            AnalyticsSDK.AiUsageUploadBlocked(IsNewWorld ? null : _worldData.ID, IsNewWorld, AnalyticsSDK.AiUsageGateOutcome.Blocked);
+        }
+
+        private void RefreshAiUsageFields()
+        {
+            var tags = _worldData.Tags ?? new List<string>();
+            _aiAssetsToggle.SetValueWithoutNotify(tags.Contains(AI_ASSETS_TAG));
+            _aiCodeToggle.SetValueWithoutNotify(tags.Contains(AI_CODE_TAG));
+            _aiOtherToggle.SetValueWithoutNotify(tags.Contains(AI_OTHER_TAG));
+            _aiNoneToggle.SetValueWithoutNotify(tags.Contains(AI_NONE_TAG));
+            _aiDisclosureField.EnableInClassList("d-none", tags.Contains(AI_NONE_TAG));
+            _aiDisclosureField.SetValueWithoutNotify(_worldData.AiDisclosure ?? "");
+            _aiDisclosureField.Reset();
         }
 
         private bool CheckDirty()
@@ -2103,6 +2280,10 @@ namespace VRC.SDK3.Editor
 
         private void OnMainActionClicked()
         {
+            // Tab + Enter can reach the button under the overlay
+            UpdateMainActionGate();
+            if (!_mainBuildActionDisabledBlock.ClassListContains("d-none")) return;
+
             SDKBuildAction selected = _sdkBuildActions
                 .FirstOrDefault(x => x.BuildActionType.ToString() == VRCSettings.SDKWorldBuildType);
             if (selected != null && selected.OnMainActionClicked != null)
@@ -2214,7 +2395,29 @@ namespace VRC.SDK3.Editor
 
         private async void OnBuildAndReloadAction()
         {
-            await Build();
+            VRC_SdkBuilder.ActiveBuildType = VRC_SdkBuilder.BuildType.Test;
+
+            void BuildSuccess(object sender, string path)
+            {
+                BuildStageSuccess(sender, path);
+
+                _builderProgress.HideProgress();
+                UiEnabled = true;
+                _thumbnail.Loading = false;
+                RevertThumbnail();
+
+                ShowBuildSuccessNotification();
+            }
+
+            SubscribePanelToBuildCallbacks(buildSuccess: BuildSuccess);
+            try
+            {
+                await Build();
+            }
+            finally
+            {
+                UnsubscribePanelFromBuildCallbacks(buildSuccess: BuildSuccess);
+            }
         }
         
         private void ReloadLastBuildSetup(VisualElement root)
@@ -2436,53 +2639,76 @@ namespace VRC.SDK3.Editor
 
             SetupExtraPanelUI();
 
-            root.schedule.Execute(() =>
-            {
-                if (!_builder || APIUser.CurrentUser == null) return;
-                var buildsAllowed = _builder.NoGuiErrorsOrIssues() || APIUser.CurrentUser.developerType == APIUser.DeveloperType.Internal;
-                
-                var isBuildingMPB = VRCMultiPlatformBuild.MPB;
-                
-                _buildButtonsBlock.SetEnabled(!isBuildingMPB);
-                
-                _mainBuildActionDisabledBlock.EnableInClassList("d-none", buildsAllowed);
-                
-                SDKBuildAction selectedAction = _sdkBuildActions
-                    .FirstOrDefault(x => x.BuildActionType.ToString() == VRCSettings.SDKWorldBuildType);
-                if (selectedAction == null) throw new Exception($"Unable to identify selected build action {VRCSettings.SDKWorldBuildType}");
-                
-                var lastBuildUrl = VRC_SdkBuilder.GetLastUrl();
+            root.schedule.Execute(UpdateMainActionGate).Every(1000);
+        }
 
-                if (IsLocalTesting(selectedAction.BuildActionType))
+        private void UpdateMainActionGate()
+        {
+            if (!_builder || APIUser.CurrentUser == null) return;
+            var buildsAllowed = _builder.NoGuiErrorsOrIssues() || APIUser.CurrentUser.developerType == APIUser.DeveloperType.Internal;
+            
+            var isBuildingMPB = VRCMultiPlatformBuild.MPB;
+            
+            _buildButtonsBlock.SetEnabled(!isBuildingMPB);
+            
+            _mainBuildActionDisabledBlock.EnableInClassList("d-none", buildsAllowed);
+            
+            SDKBuildAction selectedAction = _sdkBuildActions
+                .FirstOrDefault(x => x.BuildActionType.ToString() == VRCSettings.SDKWorldBuildType);
+            if (selectedAction == null) throw new Exception($"Unable to identify selected build action {VRCSettings.SDKWorldBuildType}");
+            
+            var lastBuildUrl = VRC_SdkBuilder.GetLastUrl();
+
+            if (IsLocalTesting(selectedAction.BuildActionType))
+            {
+                if (!PlatformSupportsBuildAndTest())
                 {
-                    if (!PlatformSupportsBuildAndTest())
-                    {
-                        _mainBuildActionDisabledText.text = "Building & testing on this platform is not supported";
-                        _mainBuildActionDisabledBlock.RemoveFromClassList("d-none");
-                        return;
-                    }
-                    if (selectedAction.BuildActionType == SDKBuildActionType.ReloadLastBuild ||
-                        selectedAction.BuildActionType == SDKBuildActionType.TestLastBuild)
-                    {
-                        if (lastBuildUrl == null)
-                        {
-                            _mainBuildActionDisabledText.text = "No last build found";
-                            _mainBuildActionDisabledBlock.RemoveFromClassList("d-none");
-                            return;
-                        }
-                    }
+                    _mainBuildActionDisabledText.text = "Building & testing on this platform is not supported";
+                    _mainBuildActionDisabledBlock.RemoveFromClassList("d-none");
+                    return;
                 }
-                else
-                { // Online publishing
-                    if (IsNewWorld && (string.IsNullOrWhiteSpace(_worldData.Name) || string.IsNullOrWhiteSpace(_newThumbnailImagePath)))
+                if (selectedAction.BuildActionType == SDKBuildActionType.ReloadLastBuild ||
+                    selectedAction.BuildActionType == SDKBuildActionType.TestLastBuild)
+                {
+                    if (lastBuildUrl == null)
                     {
-                        _mainBuildActionDisabledText.text = "Please set a name and thumbnail before uploading";
+                        _mainBuildActionDisabledText.text = "No last build found";
                         _mainBuildActionDisabledBlock.RemoveFromClassList("d-none");
                         return;
                     }
                 }
-                _mainBuildActionDisabledBlock.AddToClassList("d-none");
-            }).Every(1000);
+            }
+            else
+            { // Online publishing
+                if (IsNewWorld && (string.IsNullOrWhiteSpace(_worldData.Name) || string.IsNullOrWhiteSpace(_newThumbnailImagePath)))
+                {
+                    _mainBuildActionDisabledText.text = "Please set a name and thumbnail before uploading";
+                    _mainBuildActionDisabledBlock.RemoveFromClassList("d-none");
+                    return;
+                }
+                if (IsNewWorld && !HasAiUsageSelection(_worldData.Tags))
+                {
+                    _mainBuildActionDisabledText.text = "Please select how AI was used in this world before uploading";
+                    _mainBuildActionDisabledBlock.RemoveFromClassList("d-none");
+                    ReportAiUsageGateShown();
+                    return;
+                }
+                // UpdateWorldBundle doesn't send tags
+                if (!IsNewWorld && !HasAiUsageSelection(_originalWorldData.Tags))
+                {
+                    _mainBuildActionDisabledText.text = "Please select and save how AI was used in this world before uploading";
+                    _mainBuildActionDisabledBlock.RemoveFromClassList("d-none");
+                    ReportAiUsageGateShown();
+                    return;
+                }
+                if (!IsNewWorld && AI_USAGE_TAGS.Any(t => (_worldData.Tags?.Contains(t) ?? false) != _originalWorldData.Tags.Contains(t)))
+                {
+                    _mainBuildActionDisabledText.text = "Please save your AI usage changes before uploading";
+                    _mainBuildActionDisabledBlock.RemoveFromClassList("d-none");
+                    return;
+                }
+            }
+            _mainBuildActionDisabledBlock.AddToClassList("d-none");
         }
 
         private bool IsLocalTesting(SDKBuildActionType type)
@@ -2612,16 +2838,22 @@ namespace VRC.SDK3.Editor
             OnSdkBuildStateChange?.Invoke(this, _buildState);
             
             await Task.Delay(100);
-            
+
             try
             {
+                bool success;
                 if (!runAfterBuild)
                 {
-                    VRC_SdkBuilder.RunExportSceneResource();
+                    success = VRC_SdkBuilder.RunExportSceneResource();
                 }
                 else
                 {
-                    VRC_SdkBuilder.RunExportSceneResourceAndRun();
+                    success = VRC_SdkBuilder.RunExportSceneResourceAndRunWithResult();
+                }
+
+                if (!success)
+                {
+                    throw await HandleBuildError(new BuilderException("Scene export failed. Check console output for details."));
                 }
             }
             catch (WorldAssetExportException e)
@@ -2753,6 +2985,10 @@ namespace VRC.SDK3.Editor
             if (pms.Length == 0)
             {
                 throw await HandleUploadError(new UploadException("The scene does not have a PipelineManager component present, make sure to add a SceneDescriptor before building and uploading"));
+            }
+            else if (pms.Length > 1)
+            {
+                throw await HandleUploadError(new UploadException("The scene contains multiple PipelineManager components. There must be exactly one."));
             }
 
             var pM = pms[0];
@@ -2912,6 +3148,42 @@ namespace VRC.SDK3.Editor
             {
                 VRCSdkControlPanel.ShowContentPublishPermissionsDialog();
                 throw await HandleBuildError(new BuildBlockedException("Current User does not have permissions to build and upload worlds"));
+            }
+        }
+
+        private async Task VerifyAiUsageSelection(VRCWorld world, CancellationToken cancellationToken)
+        {
+            if (VRCMultiPlatformBuild.MPB && VRCMultiPlatformBuild.MPBBuiltCount > 0)
+                return;
+
+            var tags = world.Tags;
+            if (!string.IsNullOrWhiteSpace(world.ID))
+            {
+                try
+                {
+                    // UpdateWorldBundle doesn't send tags, and the cached world can be stale
+                    tags = (await VRCApi.GetWorld(world.ID, true, cancellationToken)).Tags;
+                }
+                catch (Exception e)
+                {
+                    // Fails open to match the warn-only check below
+                    var message = e is ApiErrorException apiError ? apiError.ErrorMessage : e.Message;
+                    Core.Logger.LogError($"Failed to check the world's AI usage: {message}", API.LOG_CATEGORY);
+                    return;
+                }
+            }
+
+            if (!HasAiUsageSelection(tags))
+            {
+                AnalyticsSDK.AiUsageUploadBlocked(world.ID, string.IsNullOrWhiteSpace(world.ID), AnalyticsSDK.AiUsageGateOutcome.Warned);
+                Core.Logger.LogWarning($"No AI usage was selected for this world. New worlds need {AI_ASSETS_TAG}, {AI_CODE_TAG}, {AI_OTHER_TAG} or {AI_NONE_TAG} in VRCWorld.Tags. Existing worlds need one of those tags saved with VRCApi.UpdateWorldInfo. This will be required in a future SDK version.");
+                return;
+            }
+
+            if (tags.Contains(AI_NONE_TAG) && tags.Any(t => t != AI_NONE_TAG && AI_USAGE_TAGS.Contains(t)))
+            {
+                throw await HandleUploadError(new AiUsageException(
+                    $"{AI_NONE_TAG} can't be combined with {AI_ASSETS_TAG}, {AI_CODE_TAG} or {AI_OTHER_TAG}. Remove either {AI_NONE_TAG} or the other AI usage tags"));
             }
         }
 
@@ -3258,6 +3530,10 @@ namespace VRC.SDK3.Editor
             {
                 throw await HandleUploadError(new UploadException("The scene does not have a PipelineManager component present, make sure to add a SceneDescriptor before building and uploading"));
             }
+            else if (pms.Length > 1)
+            {
+                throw await HandleUploadError(new UploadException("The scene contains multiple PipelineManager components. There must be exactly one."));
+            }
             
             if (string.IsNullOrWhiteSpace(pms[0].blueprintId))
             {
@@ -3269,6 +3545,7 @@ namespace VRC.SDK3.Editor
 
             // Verify upload permissions before attempting to build
             await VerifyUploadPermissions();
+            await VerifyAiUsageSelection(world, cancellationToken);
 
             var buildResult = await BuildWithSignature();
             world.UdonProducts = _scenes[0].udonProducts;
@@ -3298,6 +3575,7 @@ namespace VRC.SDK3.Editor
                 throw new UploadException("No last build found, you must build first");
             }
 
+            await VerifyAiUsageSelection(world, cancellationToken);
             await Upload(world, PathToLastBuild, WorldSignatureOfLastBuild, thumbnailPath, cancellationToken);
         }
         
@@ -3334,6 +3612,10 @@ namespace VRC.SDK3.Editor
             {
                 throw await HandleUploadError(new UploadException("The scene does not have a PipelineManager component present, make sure to add a SceneDescriptor before building and uploading"));
             }
+            else if (pms.Length > 1)
+            {
+                throw await HandleUploadError(new UploadException("The scene contains multiple PipelineManager components. There must be exactly one."));
+            }
             
             if (string.IsNullOrWhiteSpace(pms[0].blueprintId))
             {
@@ -3352,6 +3634,7 @@ namespace VRC.SDK3.Editor
 
             // Verify upload permissions before attempting to build
             await VerifyUploadPermissions();
+            await VerifyAiUsageSelection(world, cancellationToken);
             
             var buildResult = await Build(false);
             world.UdonProducts = _scenes[0].udonProducts;

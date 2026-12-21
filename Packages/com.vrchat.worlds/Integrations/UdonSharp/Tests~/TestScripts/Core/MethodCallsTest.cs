@@ -81,6 +81,10 @@ namespace UdonSharp.Tests
             tester.TestAssertion("Named args 2", MyDefaultParamsMethod(a: "a", b: "b", c: "c", d: "d", "e", "f") == "abcdef");
             tester.TestAssertion("Named args 3", MyDefaultParamsMethod("a", b: "b", "c", d: "d", "e", "f") == "abcdef");
 
+            tester.TestAssertion("Named args skipping defaults 1", MyDefaultParamsMethod("a", d: "d") == "aBCd");
+            tester.TestAssertion("Named args skipping defaults 2", MyDefaultParamsMethod(a: "a", c: "c") == "aBcD");
+            tester.TestAssertion("Named args skipping defaults 3", MyDefaultParamsMethod("a", "b", d: "d") == "abCd");
+
             tester.TestAssertion("Params array 0", MyDefaultParamsMethod("a", "b", "c", "d") == "abcd");
             tester.TestAssertion("Params array 1", MyDefaultParamsMethod("a", "b", "c", "d", "e") == "abcde");
             tester.TestAssertion("Params array 2", MyDefaultParamsMethod("a", "b", "c", "d", "e", "f") == "abcdef");

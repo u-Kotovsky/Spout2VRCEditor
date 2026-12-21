@@ -27,6 +27,19 @@
                 </VisualElement>
             </VisualElement>
             <vrc:VRCTextField class="content-info-field mb-2" label="Description" multiline="true" placeholder="Describe world so it is easier to find!" name="content-description" vertical="true" />
+            <VisualElement class="col m-unity-field mt-2 mb-2">
+                <VisualElement class="row align-items-center mb-1">
+                    <Label class="text-bold" text="AI Usage*" />
+                    <Button class="help-button" tooltip="Learn more about AI Usage" name="show-ai-usage-help-button" />
+                </VisualElement>
+                <VisualElement class="row align-items-center">
+                    <Toggle text="AI Assets" class="mr-2" name="ai-assets-toggle" />
+                    <Toggle text="AI Code" class="mr-2" name="ai-code-toggle" />
+                    <Toggle text="Other AI" class="mr-2" name="ai-other-toggle" />
+                    <Toggle text="No AI" name="ai-none-toggle" />
+                </VisualElement>
+            </VisualElement>
+            <vrc:VRCTextField class="content-info-field mb-2 d-none" label="AI Usage Details" multiline="true" max-length="512" placeholder="Optionally describe how you used AI in this world" name="content-ai-disclosure" vertical="true" />
             <VisualElement class="row mb-3">
                 <VisualElement class="col m-unity-field mt-2">
                     <Label class="field-label text-bold mb-2" text="Last Updated" />
