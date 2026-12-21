@@ -7,7 +7,7 @@ namespace Spout2VRCEditor
 {
     public class Spout2VRCEditorWindow : EditorWindow
     {
-        [MenuItem("Tools/Spout2VRCEditorWindow")]
+        [MenuItem("Tools/Spout2VRCEditor")]
         public static void OpenWindow()
         {
             var window = GetWindow<Spout2VRCEditorWindow>();
