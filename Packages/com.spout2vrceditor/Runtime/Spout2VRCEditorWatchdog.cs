@@ -1,5 +1,4 @@
 #if UNITY_EDITOR && !UDONSHARP_COMPILER
-using Klak.Spout;
 using UnityEditor;
 using UnityEngine;
 
@@ -10,7 +9,6 @@ namespace Spout2VRCEditor
     public class Spout2VRCEditorWatchdog : Editor
     {
         private static GameObject _spout2VrcEditor;
-        public static SpoutReceiver SpoutReceiver;
     
         private static bool _isCallbackActive;
     
@@ -25,7 +23,7 @@ namespace Spout2VRCEditor
         private static void WatchPlayModeState()
         {
             if (_isCallbackActive) return;
-            Debug.Log(nameof(Spout2VRCEditorWatchdog) + " is now watching PlayMode state");
+            //Debug.Log(nameof(Spout2VRCEditorWatchdog) + " is now watching PlayMode state");
             _isCallbackActive = true;
             EditorApplication.playModeStateChanged += EditorApplicationOnplayModeStateChanged;
         }
