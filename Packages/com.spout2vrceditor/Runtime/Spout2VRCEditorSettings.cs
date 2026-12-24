@@ -27,7 +27,7 @@ namespace Spout2VRCEditor
     {
         private Vector2 _scrollPos;
         private bool _foldout;
-        private bool _foldout1;
+        private bool _foldout1 = true;
         
         public override void OnInspectorGUI()
         {
