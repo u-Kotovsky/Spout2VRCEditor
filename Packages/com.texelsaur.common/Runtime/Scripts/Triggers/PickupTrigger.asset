@@ -12,8 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c333ccfdd0cbdbc4ca30cef2dd6e6b9b, type: 3}
   m_Name: PickupTrigger
   m_EditorClassIdentifier: 
-  serializedUdonProgramAsset: {fileID: 11400000, guid: 52a13fb2ac47fe046a32ad419d0ec0c9,
-    type: 2}
+  serializedUdonProgramAsset: {fileID: 11400000, guid: 15faf0922d240eb47a462e29728802b5, type: 2}
   udonAssembly: 
   assemblyError: 
   sourceCsScript: {fileID: 11500000, guid: 5c5b8186087b5e64a957024ff449d89f, type: 3}

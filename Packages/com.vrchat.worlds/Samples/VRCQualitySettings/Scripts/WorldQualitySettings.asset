@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c333ccfdd0cbdbc4ca30cef2dd6e6b9b, type: 3}
   m_Name: WorldQualitySettings
   m_EditorClassIdentifier: 
-  serializedUdonProgramAsset: {fileID: 11400000, guid: 9d594755f39687841a853da9a4082c1f, type: 2}
+  serializedUdonProgramAsset: {fileID: 11400000, guid: 4c4ff375eb680874697ba251c112e624, type: 2}
   udonAssembly: 
   assemblyError: 
   sourceCsScript: {fileID: 11500000, guid: b61264f8086a88d4dbacaaabd2a7587d, type: 3}

@@ -12,8 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c333ccfdd0cbdbc4ca30cef2dd6e6b9b, type: 3}
   m_Name: SyncPlayerList
   m_EditorClassIdentifier: 
-  serializedUdonProgramAsset: {fileID: 11400000, guid: bf01fb7dea872fa4194102cba2d6190c,
-    type: 2}
+  serializedUdonProgramAsset: {fileID: 11400000, guid: e54e5fe05f1fd76429730cf97fa8333b, type: 2}
   udonAssembly: 
   assemblyError: 
   sourceCsScript: {fileID: 11500000, guid: fffc086c09d827040a5d25d2b33f70cc, type: 3}

@@ -12,8 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c333ccfdd0cbdbc4ca30cef2dd6e6b9b, type: 3}
   m_Name: TranslationTable
   m_EditorClassIdentifier: 
-  serializedUdonProgramAsset: {fileID: 11400000, guid: c792247de43f62e4baddfb8607e59b08,
-    type: 2}
+  serializedUdonProgramAsset: {fileID: 11400000, guid: 042297136736d2c4695df50d0c5b8840, type: 2}
   udonAssembly: 
   assemblyError: 
   sourceCsScript: {fileID: 11500000, guid: b637921264beaa64abae48a604ef587d, type: 3}

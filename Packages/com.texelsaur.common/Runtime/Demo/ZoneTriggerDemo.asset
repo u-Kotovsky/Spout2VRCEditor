@@ -12,8 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c333ccfdd0cbdbc4ca30cef2dd6e6b9b, type: 3}
   m_Name: ZoneTriggerDemo
   m_EditorClassIdentifier: 
-  serializedUdonProgramAsset: {fileID: 11400000, guid: 7905f4d5602a83941804ecdc1a485005,
-    type: 2}
+  serializedUdonProgramAsset: {fileID: 11400000, guid: 621e40fea04740e40a560f007c958c60, type: 2}
   udonAssembly: 
   assemblyError: 
   sourceCsScript: {fileID: 11500000, guid: 0b5fda46ab3c52047b45d24c19e80e8f, type: 3}
