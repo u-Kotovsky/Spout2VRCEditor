@@ -9,6 +9,10 @@ namespace Spout2VRCEditor
 {
     public static class Spout2VRCEditorCore
     {
+        public static string Prefix = nameof(Spout2VRCEditorCore);
+        private static string GetPrefix(string methodName)
+            => $"[{Prefix}:{methodName}]";
+        
         public static SpoutReceiver AddSpoutReceiver(ref GameObject gameObject, ref RenderTexture targetRenderTexture)
         {
             var spoutReceiver = gameObject.AddComponent<SpoutReceiver>();
@@ -20,7 +24,7 @@ namespace Spout2VRCEditor
 
         public static void InitializeSpout(RenderTexture targetRenderTexture, string targetSourceName, out GameObject gameObject)
         {
-            Debug.Log($"Initializing Spout Receiver for \"{targetRenderTexture.name}\" pipes from \"{targetSourceName}\"");
+            Debug.Log($"{GetPrefix(nameof(InitializeSpout))} Initializing Spout Receiver for \"{targetRenderTexture.name}\" pipes from \"{targetSourceName}\"");
             gameObject = new GameObject($"Spout2VRCEditor ({targetRenderTexture.name} <- {targetSourceName})");
             var spoutReceiver = AddSpoutReceiver(ref gameObject, ref targetRenderTexture);
             spoutReceiver.sourceName = targetSourceName;

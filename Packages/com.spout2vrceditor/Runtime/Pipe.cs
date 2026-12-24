@@ -36,7 +36,6 @@ namespace Spout2VRCEditor
             //{
                 //serializedObject.ApplyModifiedProperties();
             //}
-
         }
         
         // Create and show the source name dropdown.
